@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>deepspace | Immersive Art Gallery</title>
+    <!-- Google Fonts: Syne for artistic headers, Space Grotesk for retro-futuristic UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #0F1110;       /* Deep Earthy Charcoal */
+            --text-color: #F4F1EA;     /* Raw Wabi-Sabi White */
+            --accent-sage: #8FA89B;    /* Minimalist Japanese Sage */
+            --accent-neon: #FF5A36;    /* Retro-Futuristic Neon Vermillion */
+            --card-bg: rgba(24, 28, 26, 0.7);
+            --transition-fluid: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Space Grotesk', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* --- LIQUID BACKGROUND EFFECT --- */
+        .liquid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            filter: blur(80px);
+            opacity: 0.6;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 50%, #1a2621, var(--bg-color));
+        }
+
+        .blob {
+            position: absolute;
+            background: var(--accent-sage);
+            width: 400px;
+            height: 400px;
+            border-radius: 50%;
+            mix-blend-mode: screen;
+            animation: float 20s infinite alternate;
+            transition: top 0.8s ease, left 0.8s ease;
+        }
+
+        .blob-neon {
+            background: var(--accent-neon);
+            width: 300px;
+            height: 300px;
+            animation: float 15s infinite alternate-reverse;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; }
+            50% { transform: translate(100px, 80px) scale(1.2) rotate(180deg); border-radius: 70% 30% 50% 50% / 30% 60% 40% 70%; }
+            100% { transform: translate(-50px, 40px) scale(0.9) rotate(360deg); border-radius: 50% 40% 60% 40% / 60% 30% 70% 40%; }
+        }
+
+        /* --- NAVIGATION --- */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 30px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            background: linear-gradient(to bottom, rgba(15,17,16,0.8), transparent);
+            backdrop-filter: blur(10px);
+        }
+
+        .logo {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            text-transform: lowercase;
+            color: var(--text-color);
+            text-decoration: none;
+            position: relative;
+            transition: var(--transition-fluid);
+        }
+
+        .logo span {
+            color: var(--accent-neon);
+        }
+
+        nav {
+            display: flex;
+            gap: 40px;
+        }
+
+        nav a {
+            color: var(--text-color);
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-weight: 400;
+            position: relative;
+            padding: 5px 0;
+            transition: var(--transition-fluid);
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background-color: var(--accent-neon);
+            transition: var(--transition-fluid);
+        }
+
+        nav a:hover::after, nav a.active::after {
+            width: 100%;
+        }
+
+        nav a:hover {
+            color: var(--accent-sage);
+        }
+
+        /* --- PAGE MANAGEMENT CONTAINER --- */
+        .page-container {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            padding-top: 120px;
+        }
+
+        section {
+            position: absolute;
+            top: 120px;
+            left: 0;
+            width: 100%;
+            padding: 0 5% 80px 5%;
+            opacity: 0;
+            transform: translateY(40px) scale(0.98);
+            pointer-events: none;
+            transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1), 
+                        transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        section.active {
+            position: relative;
+            top: 0;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: all;
+        }
+
+        /* --- HOME PAGE --- */
+        .hero {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 75vh;
+        }
+
+        h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: clamp(3.5rem, 8vw, 7.5rem);
+            line-height: 0.9;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 30px;
+            letter-spacing: -3px;
+        }
+
+        h1 .outline {
+            color: transparent;
+            -webkit-text-stroke: 1.5px var(--text-color);
+            position: relative;
+        }
+
+        .hero-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 20px;
+            border-top: 1px solid rgba(244, 241, 234, 0.2);
+            padding-top: 30px;
+        }
+
+        .hero-meta p {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            max-width: 550px;
+            color: var(--accent-sage);
+        }
+
+        .cta-btn {
+            display: inline-block;
+            align-self: flex-start;
+            padding: 18px 36px;
+            border: 1px solid var(--text-color);
+            color: var(--text-color);
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+            position: relative;
+            overflow: hidden;
+            background: transparent;
+            cursor: pointer;
+            transition: var(--transition-fluid);
+        }
+
+        .cta-btn::before {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--accent-neon);
+            z-index: -1;
+            transition: var(--transition-fluid);
+        }
+
+        .cta-btn:hover {
+            border-color: var(--accent-neon);
+            color: var(--bg-color);
+            font-weight: 600;
+        }
+
+        .cta-btn:hover::before {
+            top: 0;
+        }
+
+        /* --- GALLERY PAGE --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 50px;
+            margin-top: 40px;
+        }
+
+        .gallery-item {
+            position: relative;
+            overflow: hidden;
+            background: var(--card-bg);
+            border: 1px solid rgba(244, 241, 234, 0.05);
+            transition: var(--transition-fluid);
+        }
+
+        .gallery-img-wrapper {
+            width: 100%;
+            height: 600px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(30%) contrast(110%);
+            transition: transform 1s cubic-bezier(0.25, 1, 0.5, 1), filter 0.5s ease;
+        }
+
+        .gallery-info {
+            padding: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            background: var(--bg-color);
+            border-top: 1px solid rgba(244, 241, 234, 0.1);
+        }
+
+        .gallery-info h3 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.8rem;
+            text-transform: uppercase;
+        }
+
+        .gallery-info p {
+            color: var(--accent-sage);
+            font-size: 1rem;
+        }
+
+        /* Paint-like liquid hover reveal */
+        .gallery-item:hover img {
+            transform: scale(1.05);
+            filter: grayscale(0%) contrast(100%);
+        }
+
+        .gallery-item:hover {
+            border-color: var(--accent-neon);
+            box-shadow: 0 20px 40px rgba(255, 90, 54, 0.1);
+        }
+
+        /* --- SERVICES PAGE --- */
+        .services-layout {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 30px;
+            margin-top: 60px;
+        }
+
+        .service-card {
+            background: var(--card-bg);
+            border-left: 3px solid var(--accent-sage);
+            padding: 50px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 450px;
+            backdrop-filter: blur(10px);
+            transition: var(--transition-fluid);
+        }
+
+        .service-card:hover {
+            border-left-color: var(--accent-neon);
+            background: rgba(24, 28, 26, 0.9);
+            transform: translateY(-10px);
+        }
+
+        .service-num {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            color: transparent;
+            -webkit-text-stroke: 1px rgba(244, 241, 234, 0.3);
+            font-weight: 800;
+        }
+
+        .service-card:hover .service-num {
+            -webkit-text-stroke-color: var(--accent-neon);
+        }
+
+        .service-card h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 2.2rem;
+            text-transform: uppercase;
+            margin: 20px 0;
+            line-height: 1.1;
+        }
+
+        .service-card p {
+            font-size: 1.1rem;
+            color: #b0b8b4;
+            line-height: 1.6;
+        }
+
+        /* --- CONTACT PAGE & FORMS --- */
+        .contact-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            margin-top: 40px;
+        }
+
+        .contact-info h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 3.5rem;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .contact-info p {
+            font-size: 1.25rem;
+            line-height: 1.6;
+            color: var(--accent-sage);
+            margin-bottom: 40px;
+        }
+
+        .email-display {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--accent-neon);
+            text-decoration: none;
+            display: inline-block;
+            margin-bottom: 20px;
+            border-bottom: 2px dashed transparent;
+            transition: var(--transition-fluid);
+        }
+
+        .email-display:hover {
+            border-bottom-color: var(--accent-neon);
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid rgba(244, 241, 234, 0.2);
+            padding: 15px 0;
+            color: var(--text-color);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.1rem;
+            transition: var(--transition-fluid);
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-bottom-color: var(--accent-neon);
+        }
+
+        .form-group label {
+            position: absolute;
+            left: 0;
+            top: 15px;
+            color: rgba(244, 241, 234, 0.5);
+            transition: var(--transition-fluid);
+            pointer-events: none;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+        }
+
+        .form-group input:focus ~ label, 
+        .form-group input:not(:placeholder-shown) ~ label,
+        .form-group textarea:focus ~ label,
+        .form-group textarea:not(:placeholder-shown) ~ label {
+            top: -15px;
+            font-size: 0.8rem;
+            color: var(--accent-sage);
+        }
+
+        /* --- RESPONSIVE ADJUSTMENTS --- */
+        @media (max-width: 1024px) {
+            .services-layout { grid-template-columns: 1fr; }
+            .contact-wrapper { grid-template-columns: 1fr; gap: 40px; }
+            nav { gap: 20px; }
+        }
+
+        @media (max-width: 768px) {
+            header { padding: 20px 5%; }
+            nav { display: none; } /* Simplified for structural focus */
+            .gallery-grid { grid-template-columns: 1fr; }
+            .hero-meta { grid-template-columns: 1fr; gap: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Liquid Paint Background Elements -->
+    <div class="liquid-bg">
+        <div class="blob" id="blob1"></div>
+        <div class="blob blob-neon" id="blob2"></div>
+    </div>
+
+    <!-- Immersive Header/Navigation -->
+    <header>
+        <a href="#home" class="logo" data-target="home">deep<span>space</span></a>
+        <nav>
+            <a href="#home" class="nav-link active" data-target="home">Exhibition</a>
+            <a href="#gallery" class="nav-link" data-target="gallery">The Gallery</a>
+            <a href="#services" class="nav-link" data-target="services">Services</a>
+            <a href="#contact" class="nav-link" data-target="contact">Connect</a>
+        </nav>
+    </header>
+
+    <!-- Multi-Page Content Handler Container -->
+    <div class="page-container">
+
+        <!-- HOME PAGE -->
+        <section id="home" class="active">
+            <div class="hero">
+                <h1>Organic Flow.<br><span class="outline">Retro Future.</span></h1>
+                <div class="hero-meta">
+                    <p>
+                        <strong>deepspace</strong> is a self-owned digital and physical sanctuary where minimalist Japandi stillness collides directly with raw architectural retro-futurism. We curate environments that transform spatial dimensions into deep liquid art.
+                    </p>
+                    <button class="cta-btn" onclick="navigateTo('gallery')">Enter The Gallery</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- GALLERY PAGE -->
+        <section id="gallery">
+            <h1 style="font-size: clamp(3rem, 6vw, 5rem);">The Collection</h1>
+            <p style="color: var(--accent-sage); font-size: 1.2rem; max-width: 600px; margin-bottom: 40px;">
+                Immersion through scale. Experience raw environmental concepts, brutalist green design, and neon neo-shoji architecture.
+            </p>
+            <div class="gallery-grid">
+                <div class="gallery-item">
+                    <div class="gallery-img-wrapper">
+                        <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" alt="Japandi Architecture Concrete">
+                    </div>
+                    <div class="gallery-info">
+                        <div>
+                            <h3>Koto Modern</h3>
+                            <p>Environment Design / Blender Installation</p>
+                        </div>
+                        <span style="color: var(--accent-neon);">01</span>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <div class="gallery-img-wrapper">
+                        <img src="https://images.unsplash.com/photo-1507652313519-d4e9174996dd?auto=format&fit=crop&w=1200&q=80" alt="Neon Glass Art">
+                    </div>
+                    <div class="gallery-info">
+                        <div>
+                            <h3>Cyber Shoji</h3>
+                            <p>Liquid Glass & Interactive Light</p>
+                        </div>
+                        <span style="color: var(--accent-neon);">02</span>
+                    </div>
+                </div>
+                <div class="gallery-item">
+                    <div class="gallery-img-wrapper">
+                        <img src="https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80" alt="Minimalist Art Piece">
+                    </div>
+                    <div class="gallery-info">
+                        <div>
+                            <h3>Wabi-Sabi Nexus</h3>
+                            <p>Physical Texture / Digital Projections</p>
+                        </div>
+                        <span style="color: var(--accent-neon);">03</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SERVICES PAGE -->
+        <section id="services">
+            <h1 style="font-size: clamp(3rem, 6vw, 5rem);">Our Services</h1>
+            <div class="services-layout">
+                <div class="service-card">
+                    <div class="service-num">01</div>
+                    <div>
+                        <h2>Weekly Email List</h2>
+                        <p>Receive exclusive analytical design breakdowns, private updates on upcoming gallery drops, and high-fidelity conceptual visual essays delivered straight to your transmission deck every week.</p>
+                    </div>
+                    <button class="cta-btn" style="margin-top: 20px;" onclick="navigateTo('contact')">Subscribe</button>
+                </div>
+                <div class="service-card">
+                    <div class="service-num">02</div>
+                    <div>
+                        <h2>Commissioned Work</h2>
+                        <p>Tailor-made environment designs, personalized structural models, and premium visual layouts modeled to match physical architectural spaces with sleek futuristic frameworks.</p>
+                    </div>
+                    <button class="cta-btn" style="margin-top: 20px;" onclick="navigateTo('contact')">Inquire</button>
+                </div>
+                <div class="service-card">
+                    <div class="service-num">03</div>
+                    <div>
+                        <h2>Art for Sale</h2>
+                        <p>Own an original piece of the deepspace ecosystem. High-grade custom archival prints, physical concrete framework installations, and rare interactive digital assets.</p>
+                    </div>
+                    <button class="cta-btn" style="margin-top: 20px;" onclick="navigateTo('gallery')">View Store</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- CONTACT PAGE -->
+        <section id="contact">
+            <div class="contact-wrapper">
+                <div class="contact-info">
+                    <h2>Let's build<br>the future.</h2>
+                    <p>Reach out directly for architectural commissions, dynamic gallery placement inquiries, or simply to talk art and rhythm.</p>
+                    <a href="mailto:peterjogo@gmail.com" class="email-display">peterjogo@gmail.com</a>
+                    <p style="font-size: 1rem; color: rgba(244,241,234,0.4);">deepspace is a fully self-owned initiative operating worldwide.</p>
+                </div>
+                <div>
+                    <!-- Unified Formspree Endpoint Form for Contact/Newsletter -->
+                    <form action="https://formspree.io/f/mzdqvonp" method="POST">
+                        <div class="form-group">
+                            <input type="text" name="name" id="name" placeholder=" " required>
+                            <label for="name">Your Name</label>
+                        </div>
+                        <div class="form-group">
+                            <input type="email" name="_replyto" id="email" placeholder=" " required>
+                            <label for="email">Email Address</label>
+                        </div>
+                        <div class="form-group">
+                            <textarea name="message" id="message" rows="4" placeholder=" "></textarea>
+                            <label for="message">Your Inquiry / Join Weekly Transmission Note</label>
+                        </div>
+                        <!-- Hidden field to let owner know if they want the newsletter or commission -->
+                        <input type="hidden" name="_subject" value="New deepspace Gallery Transmission Submission">
+                        <button type="submit" class="cta-btn">Submit System Request</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- SYSTEM ROUTING & ANIMATION JAVASCRIPT -->
+    <script>
+        // SPA Multi-Page Navigation Logic
+        const navLinks = document.querySelectorAll('.nav-link, .logo');
+        const sections = document.querySelectorAll('section');
+        const blob1 = document.getElementById('blob1');
+        const blob2 = document.getElementById('blob2');
+
+        function navigateTo(targetId) {
+            sections.forEach(section => {
+                section.classList.remove('active');
+                if(section.id === targetId) {
+                    section.classList.add('active');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if(link.getAttribute('data-target') === targetId && link.classList.contains('nav-link')) {
+                    link.classList.add('active');
+                }
+            });
+
+            // Fluid change to background liquid paint blobs on page transitions
+            if (targetId === 'gallery') {
+                blob1.style.top = '70%'; blob1.style.left = '10%';
+                blob2.style.top = '20%'; blob2.style.left = '60%';
+            } else if (targetId === 'services') {
+                blob1.style.top = '10%'; blob1.style.left = '70%';
+                blob2.style.top = '60%'; blob2.style.left = '20%';
+            } else if (targetId === 'contact') {
+                blob1.style.top = '40%'; blob1.style.left = '40%';
+                blob2.style.top = '80%'; blob2.style.left = '80%';
+            } else {
+                // Home resets
+                blob1.style.top = '20%'; blob1.style.left = '15%';
+                blob2.style.top = '50%'; blob2.style.left = '65%';
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('data-target');
+                navigateTo(targetId);
+                // Handle updating URL hash quietly
+                history.pushState(null, null, `#${targetId}`);
+            });
+        });
+
+        // Immersive Paint-blob movement tied smoothly to user mouse coordinates
+        window.addEventListener('mousemove', (e) => {
+            const mouseX = e.clientX;
+            const mouseY = e.clientY;
+            
+            // Softly pull the secondary neon paint blob toward cursor path safely
+            setTimeout(() => {
+                blob2.style.transform = `translate(${mouseX * 0.05}px, ${mouseY * 0.05}px)`;
+            }, 50);
+        });
+
+        // Initial setup for routing deep linked hashes
+        window.addEventListener('DOMContentLoaded', () => {
+            const hash = window.location.hash.substring(1);
+            if (hash && document.getElementById(hash)) {
+                navigateTo(hash);
+            }
+        });
+    </script>
+</body>
+</html>
